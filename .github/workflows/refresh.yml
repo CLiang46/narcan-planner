@@ -1,0 +1,24 @@
+name: refresh-data
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python fetch_data.py && python validate.py
+      - run: python backtest.py && python fairness.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backtest-results
+          path: |
+            data/backtest.csv
+            data/backtest_counties.csv
+            data/fairness.csv

@@ -1,0 +1,12 @@
+pandas
+numpy
+scipy
+statsmodels
+requests
+fpdf2
+streamlit
+plotly
+fastapi
+uvicorn
+pytest
+httpx
