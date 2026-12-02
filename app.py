@@ -134,9 +134,9 @@ st.caption(f"Existing-kit data covers {n_cov} of {len(alloc)} counties; the rest
            "missing, not because no kits exist, so their unmet need is an upper bound.")
 
 (tab_map, tab_table, tab_explore, tab_opt, tab_site, tab_unc, tab_bt, tab_mix, tab_chan, tab_pol,
- tab_scn, tab_open, tab_notes) = st.tabs(
+ tab_scn, tab_demo, tab_open, tab_notes) = st.tabs(
     ["Map", "Table", "Explore a place", "Optimize", "Siting", "Uncertainty", "Backtest", "Drug mix",
-     "Channels & resupply", "Policy evaluation", "Scenarios", "Open data & cross-reference", "Assumptions"])
+     "Channels & resupply", "Policy evaluation", "Scenarios", "Demographics", "Open data & cross-reference", "Assumptions"])
 
 with tab_map:
     metric = st.selectbox("Color by", ["kits_per_1k_pop", "kits_needed", "rate_per_100k", "unmet"])
@@ -384,6 +384,27 @@ with tab_scn:
     e_m = muni[muni["fips"] == e_row["fips"]].sort_values("kits_needed", ascending=False)
     st.download_button("Download PDF brief", county_brief_pdf(e_row, e_m, a, basis),
                        f"{e_cty}_{e_st}_brief.pdf", "application/pdf")
+
+with tab_demo:
+    import demographics
+    st.subheader("Deaths by community characteristics (current)")
+    st.caption("CDC provisional deaths for the latest 12 months, grouping all counties into quartiles by an SVI/ACS measure. "
+               "These describe counties, not individuals (ecological). Counties with CDC-suppressed counts (under 10) are counted "
+               "as 0 deaths, so rates are understated, most in low-population groups; the suppressed column shows how many.")
+    cg = demographics.all_county_groups().round(2)
+    dim_pick = st.selectbox("Characteristic", cg["dimension"].unique())
+    st.dataframe(cg[cg["dimension"] == dim_pick], width="stretch", hide_index=True)
+    with st.expander("All characteristics"):
+        st.dataframe(cg, width="stretch", hide_index=True)
+    st.download_button("Download county-group table", cg.to_csv(index=False), "deaths_by_county_group.csv", "text/csv")
+    st.subheader("Deaths by race/ethnicity, sex and age (national)")
+    st.caption("CDC NCHS publishes these splits only nationally, and the latest year in that dataset is 2016, before the "
+               "fentanyl surge. Use for patterns, not current levels. County-level race data is not public for overdose deaths.")
+    if demographics.OUT.exists():
+        by = st.radio("Break down by", ["race_ethnicity", "sex", "age_group"], horizontal=True)
+        st.dataframe(demographics.state_demographics(by=by).round(2), width="stretch", hide_index=True)
+    else:
+        st.info("Run `python demographics.py` to fetch the national table.")
 
 with tab_open:
     import crossref

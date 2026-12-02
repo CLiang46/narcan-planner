@@ -43,6 +43,11 @@ def main():
         print(opendata.fetch_all().to_string(index=False))
     except Exception as e:
         print("open-data sources skipped:", e)
+    try:
+        import demographics
+        demographics.fetch_state_demographics()
+    except Exception as e:
+        print("demographics skipped:", e)
     print(f"cdc rows={len(cdc)}, counties with population={len(pop)}")
     if not (DATA / "counties.geojson").exists():
         urllib.request.urlretrieve(GEOJSON, DATA / "counties.geojson")
