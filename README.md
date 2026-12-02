@@ -32,6 +32,9 @@ Docker: `docker build -t narcan . && docker run -p 8501:8501 narcan`.
 - Optional uploads: state ED visits (derives events per death), county drug mix. Neither is publicly available as an API, so neither is bundled.
 - Docs: `MODEL_CARD.md`, `POLICY_BRIEF.md`. Deploy: see "Deploy" below.
 
+## Existing naloxone supply
+No national county-level dataset of kits in circulation exists. `existing.py` pulls the real public county data found: PA (cumulative first-responder kits since 2017, data to 2021), RI (kits distributed 2024, municipalities rolled up to counties), KY (naloxone distributions 2025 from the unofficial RADOR-KY dashboard API; kits-vs-doses unit unconfirmed). That is 189 of 3,133 counties. None is current stock. All other counties show 0 because data is missing, so their unmet need is an upper bound; upload `fips,kits` (template in the sidebar) to override. States with only dispensing, EMS-administration, location or state-total data (e.g. CT, NY, VT, VA, ME, IN, MD, WI) are not used as county kit counts.
+
 ## Deploy
 Push to GitHub, then create an app on Streamlit Community Cloud pointing at `app.py`. The app downloads data on first start if `data/` is empty. `.github/workflows/refresh.yml` refreshes data weekly.
 - Honest finding: covariates do not improve point accuracy over simple shrinkage; they provide calibrated intervals. At a 100k-kit budget, optimized allocation barely beats proportional (5,815 vs 5,805 deaths averted) because need and benefit are nearly proportional.
@@ -40,4 +43,4 @@ Push to GitHub, then create an app on Streamlit Community Cloud pointing at `app
 See [ASSUMPTIONS.md](ASSUMPTIONS.md). Kit-planning parameters (events per death, witnessed share, kits per event, coverage) are unsourced placeholders; replace them with local data before decisions. Municipal figures inherit their county's rate. This is a planning aid, not clinical guidance.
 
 ## Data sources
-CDC VSRR provisional overdose deaths (county and state), Census population and place estimates, CDC/ATSDR Social Vulnerability Index, Census Gazetteer, OpenStreetMap.
+CDC VSRR provisional overdose deaths (county and state), Census population and place estimates, CDC/ATSDR Social Vulnerability Index, Census Gazetteer, OpenStreetMap, data.pa.gov (PA naloxone kits), RI Dept. of Health ArcGIS (RI kits), RADOR-KY (KY naloxone distributions).
