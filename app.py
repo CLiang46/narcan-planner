@@ -52,7 +52,10 @@ use_ets = st.sidebar.checkbox("State-level forecast trends (ETS)", value=True)
 use_spatial = st.sidebar.checkbox("Add neighbor-county feature (spatial)", value=False,
                                   help="Adds mean rate of the 8 nearest counties as a covariate. Backtest shows little gain.")
 budget = st.sidebar.number_input("Kit budget to allocate", 0, 100_000_000, 100_000, step=10_000)
-upload = st.sidebar.file_uploader("Existing kits CSV (fips,kits)", type="csv")
+use_public = st.sidebar.checkbox("Include public existing-kit data (PA only, cumulative, as of 2021)", value=True,
+                                 help="PA first-responder kits provided since 2017. Cumulative, not current stock; "
+                                      "no other state publishes county kit counts in machine-readable form.")
+upload = st.sidebar.file_uploader("Existing kits CSV (fips,kits) - overrides public data", type="csv")
 edupload = st.sidebar.file_uploader("State ED visits CSV (state,ed_visits) - optional", type="csv")
 shupload = st.sidebar.file_uploader("County drug-mix CSV (fips,fentanyl_share,opioid_share) - optional", type="csv")
 wupload = st.sidebar.file_uploader("Municipal risk weights CSV (place_id,weight)", type="csv")
@@ -103,12 +106,16 @@ sel = st.sidebar.multiselect("States", states)
 if sel:
     table = table[table["st_abbrev"].isin(sel)]
 
-existing = None
+import existing as ex_mod
+ex_up = None
 if upload is not None:
-    ex = pd.read_csv(upload, dtype={"fips": str})
-    ex["fips"] = ex["fips"].str.zfill(5)
-    existing = ex.groupby("fips")["kits"].sum()
+    ex_up = pd.read_csv(upload, dtype={"fips": str})
+    ex_up["fips"] = ex_up["fips"].str.zfill(5)
+    ex_up = ex_up.dropna(subset=["kits"])
+existing, ex_cov = ex_mod.combine(ex_mod.load_public() if use_public else None, ex_up)
 alloc = allocate(table, budget, existing)
+alloc["existing_data"] = alloc["fips"].map(ex_cov).fillna("none")
+st.sidebar.download_button("Download existing-kits template", ex_mod.template(table), "existing_kits_template.csv")
 weights = None
 if wupload is not None:
     w = pd.read_csv(wupload, dtype={"place_id": str})
@@ -120,6 +127,9 @@ c1.metric("Projected deaths (next 12 mo)", f"{table['projected_deaths'].sum():,.
 c2.metric("Projected fentanyl deaths (est.)", f"{table['projected_fentanyl_deaths'].sum():,.0f}")
 c3.metric("Kits needed", f"{table['kits_needed'].sum():,.0f}")
 c4.metric("Unmet need", f"{alloc['unmet'].sum():,.0f}")
+n_cov = int((alloc["existing_data"] != "none").sum())
+st.caption(f"Existing-kit data covers {n_cov} of {len(alloc)} counties; the rest show 0 because data is "
+           "missing, not because no kits exist, so their unmet need is an upper bound.")
 
 (tab_map, tab_table, tab_explore, tab_opt, tab_site, tab_unc, tab_bt, tab_mix, tab_chan, tab_pol,
  tab_scn, tab_notes) = st.tabs(
@@ -136,7 +146,8 @@ with tab_map:
     st.plotly_chart(fig, width="stretch")
 
 cols = ["countyname", "st_abbrev", "population", "raw_rate_per_100k", "rate_per_100k", "projected_deaths",
-        "projected_fentanyl_deaths", "kits_needed", "existing_kits", "unmet", "allocated", "low_confidence"]
+        "projected_fentanyl_deaths", "kits_needed", "existing_kits", "existing_data", "unmet", "allocated",
+        "low_confidence"]
 with tab_table:
     level = st.radio("Level", ["County", "Municipality"], horizontal=True)
     if level == "County":
@@ -177,6 +188,11 @@ with tab_explore:
                 + (" (risk-weighted)." if weights is not None else "."))
     if crow["low_confidence"]:
         st.warning("County deaths were suppressed (1-9) and imputed; treat this estimate as low confidence.")
+    if crow["existing_data"] == "none":
+        st.info("No existing-kit data for this county (shown as 0). Unmet need is an upper bound.")
+    else:
+        st.info(f"Existing kits come from {crow['existing_data']}: {crow['existing_kits']:,.0f}. "
+                "Public figures are cumulative first-responder kits, not current stock.")
 
     st.markdown("**How the kit number is built**")
     steps = pd.DataFrame({

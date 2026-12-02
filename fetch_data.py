@@ -33,6 +33,11 @@ def main():
     fetch_state_shares()
     fetch_places()
     fetch_extras()
+    try:
+        import existing
+        existing.fetch_all()
+    except Exception as e:
+        print("existing-kit sources skipped:", e)
     print(f"cdc rows={len(cdc)}, counties with population={len(pop)}")
     if not (DATA / "counties.geojson").exists():
         urllib.request.urlretrieve(GEOJSON, DATA / "counties.geojson")
