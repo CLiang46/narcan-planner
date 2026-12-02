@@ -25,3 +25,4 @@ MAPE: naive 0.250, simple 0.234, Bayes 0.245, Bayes+ETS 0.227. 90% interval cove
 - No causal claims: the policy-evaluation tab is exploratory and needs user-supplied adoption dates.
 - Naloxone does not reverse xylazine or non-opioid overdoses.
 - Existing-kit data exists publicly for only PA, RI and KY (189 of 3,133 counties; flows, not stock). Elsewhere unmet need is an upper bound unless the user uploads counts.
+- Cross-referenced open indicators (EMS, ED, arrests) cover only PA, NY and a few city agencies; associations are ecological and arrests reflect enforcement as much as use. CDC suppression of counts under 10 drops small counties from the comparisons.

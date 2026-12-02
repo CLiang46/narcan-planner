@@ -38,6 +38,11 @@ def main():
         existing.fetch_all()
     except Exception as e:
         print("existing-kit sources skipped:", e)
+    try:
+        import opendata
+        print(opendata.fetch_all().to_string(index=False))
+    except Exception as e:
+        print("open-data sources skipped:", e)
     print(f"cdc rows={len(cdc)}, counties with population={len(pop)}")
     if not (DATA / "counties.geojson").exists():
         urllib.request.urlretrieve(GEOJSON, DATA / "counties.geojson")

@@ -134,9 +134,9 @@ st.caption(f"Existing-kit data covers {n_cov} of {len(alloc)} counties; the rest
            "missing, not because no kits exist, so their unmet need is an upper bound.")
 
 (tab_map, tab_table, tab_explore, tab_opt, tab_site, tab_unc, tab_bt, tab_mix, tab_chan, tab_pol,
- tab_scn, tab_notes) = st.tabs(
+ tab_scn, tab_open, tab_notes) = st.tabs(
     ["Map", "Table", "Explore a place", "Optimize", "Siting", "Uncertainty", "Backtest", "Drug mix",
-     "Channels & resupply", "Policy evaluation", "Scenarios", "Assumptions"])
+     "Channels & resupply", "Policy evaluation", "Scenarios", "Open data & cross-reference", "Assumptions"])
 
 with tab_map:
     metric = st.selectbox("Color by", ["kits_per_1k_pop", "kits_needed", "rate_per_100k", "unmet"])
@@ -384,6 +384,41 @@ with tab_scn:
     e_m = muni[muni["fips"] == e_row["fips"]].sort_values("kits_needed", ascending=False)
     st.download_button("Download PDF brief", county_brief_pdf(e_row, e_m, a, basis),
                        f"{e_cty}_{e_st}_brief.pdf", "application/pdf")
+
+with tab_open:
+    import crossref
+    import opendata
+    st.subheader("Open data sources")
+    st.caption("Fetched automatically where an anonymous API exists; the rest need a data request "
+               "(drafts in DATA_REQUESTS.md) or your own file.")
+    st.dataframe(opendata.registry()[["name", "publisher", "kind", "level", "states", "access", "status", "rows", "url"]],
+                 width="stretch", hide_index=True)
+    st.subheader("Cross-reference with CDC overdose deaths")
+    st.caption("County-level (ecological) associations between CDC deaths and each indicator, per state and year. "
+               "Correlation is not causation, and CDC suppresses counts under 10, which drops small counties.")
+    up = st.file_uploader("Optional: your own metric file (CSV with fips, year, and numeric columns such as "
+                          "jail_bookings, commitments_involuntary, commitments_voluntary, ems_calls)", type="csv", key="xref_up")
+    extra = pd.read_csv(up, dtype={"fips": str}) if up else None
+    extra_cols = [c for c in extra.columns if c not in ("fips", "year")] if extra is not None else []
+    pn = crossref.panel(extra)
+    cr = crossref.correlations(pn, extra_cols=extra_cols)
+    if cr.empty:
+        st.info("No open indicators fetched yet. Run `python opendata.py`.")
+    else:
+        cr["state"] = cr["state_fips"]
+        st.dataframe(cr.drop(columns="state_fips").round(3), width="stretch", hide_index=True)
+        fig = px.line(cr, x="year", y="spearman_rho", color="indicator", markers=True,
+                      title="Spearman correlation with CDC overdose death rate (per-capita)")
+        st.plotly_chart(fig, width="stretch")
+    epd = crossref.events_per_death_lower_bound(pn)
+    if len(epd):
+        st.subheader("Empirical floor for events per death (PA only)")
+        st.dataframe(epd.round(2), width="stretch", hide_index=True)
+        st.caption("EMS naloxone administrations on overdose dispatches per CDC death. EMS is one channel among many, "
+                   "so this is a lower bound on reversals per death, not an estimate of events per death.")
+    with st.expander("Data coverage by indicator"):
+        st.dataframe(crossref.coverage(pn), width="stretch", hide_index=True)
+    st.download_button("Download county-year panel (CSV)", pn.to_csv(index=False), "county_year_panel.csv", "text/csv")
 
 with tab_notes:
     st.markdown(Path(__file__).with_name("ASSUMPTIONS.md").read_text())
