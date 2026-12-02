@@ -52,9 +52,11 @@ use_ets = st.sidebar.checkbox("State-level forecast trends (ETS)", value=True)
 use_spatial = st.sidebar.checkbox("Add neighbor-county feature (spatial)", value=False,
                                   help="Adds mean rate of the 8 nearest counties as a covariate. Backtest shows little gain.")
 budget = st.sidebar.number_input("Kit budget to allocate", 0, 100_000_000, 100_000, step=10_000)
-use_public = st.sidebar.checkbox("Include public existing-kit data (PA only, cumulative, as of 2021)", value=True,
-                                 help="PA first-responder kits provided since 2017. Cumulative, not current stock; "
-                                      "no other state publishes county kit counts in machine-readable form.")
+use_public = st.sidebar.checkbox("Include public existing-kit data (PA, RI, KY only)", value=True,
+                                 help="PA: cumulative first-responder kits since 2017 (data to 2021). RI: kits "
+                                      "distributed in 2024. KY: naloxone distributions in 2025 (unit not confirmed). "
+                                      "None is current stock; no other state publishes county kit counts "
+                                      "in machine-readable form.")
 upload = st.sidebar.file_uploader("Existing kits CSV (fips,kits) - overrides public data", type="csv")
 edupload = st.sidebar.file_uploader("State ED visits CSV (state,ed_visits) - optional", type="csv")
 shupload = st.sidebar.file_uploader("County drug-mix CSV (fips,fentanyl_share,opioid_share) - optional", type="csv")
